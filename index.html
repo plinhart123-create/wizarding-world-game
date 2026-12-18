@@ -3,445 +3,478 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Wizarding World - Adventure</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Wizarding World: The Lost Legacy</title>
 
 <style>
-body {
-  margin: 0;
-  overflow: hidden;
-  background: #080e19;
-  font-family: Georgia, serif;
+*{box-sizing:border-box}
+body{margin:0;background:#080b16;color:#fff;font-family:Georgia,serif}
+button,input{font:inherit}
+button{cursor:pointer}
+#game{position:fixed;inset:0}
+#game canvas{display:block}
+.screen{
+ position:fixed;inset:0;z-index:5;
+ display:flex;align-items:center;justify-content:center;
+ padding:20px;
+ background:linear-gradient(90deg,rgba(4,7,16,.96),rgba(4,7,16,.65),rgba(4,7,16,.82));
 }
-
-#hud {
-  position: fixed;
-  top: 15px;
-  left: 15px;
-  color: white;
-  background: rgba(10,15,30,.8);
-  padding: 15px;
-  border: 1px solid #b99b58;
-  border-radius: 8px;
-  z-index: 2;
+.panel{
+ width:min(650px,100%);max-height:90vh;overflow:auto;
+ padding:30px;border:1px solid #c4a66a;
+ background:rgba(10,13,27,.94);
+ box-shadow:0 0 50px #000;border-radius:12px;
+ text-align:center;
 }
-
-#message {
-  position: fixed;
-  bottom: 35px;
-  width: 100%;
-  text-align: center;
-  color: #ffe6a3;
-  font-size: 18px;
-  pointer-events: none;
-  text-shadow: 0 2px 5px black;
+h1{font-size:clamp(32px,6vw,58px);color:#e9d29b;margin:8px}
+h2{color:#e9d29b}
+p{line-height:1.65;color:#e2e0df}
+.subtitle{letter-spacing:5px;color:#c4a66a}
+.btn{
+ padding:13px 23px;margin:7px;
+ color:#fff;background:#56432c;
+ border:1px solid #c4a66a;border-radius:5px;
 }
-
-#crosshair {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  color: #fff1b0;
-  font-size: 24px;
-  transform: translate(-50%,-50%);
-  pointer-events: none;
+.btn:hover{background:#80623b}
+.choice{
+ display:inline-block;min-width:115px;margin:6px;padding:13px;
+ background:#1b2235;border:1px solid #586078;
+ border-radius:6px;cursor:pointer
 }
-
-#help {
-  position: fixed;
-  right: 15px;
-  bottom: 15px;
-  color: white;
-  background: rgba(10,15,30,.8);
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  line-height: 1.7;
+.choice.selected{border:2px solid #e9d29b;background:#3a3041}
+#hud{
+ position:fixed;z-index:3;top:15px;left:15px;
+ background:#080d19dd;border:1px solid #c4a66a;
+ padding:14px;border-radius:8px;display:none
+}
+#controls{
+ position:fixed;z-index:3;right:15px;bottom:15px;
+ background:#080d19dd;padding:12px;border-radius:8px;
+ font-size:12px;line-height:1.7;display:none
+}
+#mission{
+ position:fixed;z-index:3;bottom:18px;left:50%;
+ transform:translateX(-50%);background:#080d19dd;
+ padding:12px 20px;border:1px solid #c4a66a;
+ border-radius:8px;display:none;text-align:center;
+ width:min(90%,450px)
+}
+#spellButton{
+ position:fixed;z-index:4;bottom:100px;right:20px;
+ display:none;background:#253b66;color:white;
+ border:1px solid #b9d8ff;border-radius:50%;
+ width:65px;height:65px;font-size:25px
+}
+@media(max-width:600px){
+ .panel{padding:20px}
+ .choice{min-width:90px}
 }
 </style>
 
 <script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
-  }
-}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
 </script>
 </head>
 
 <body>
+<div id="game"></div>
 
 <div id="hud">
-  <strong>THE WIZARDING WORLD</strong><br>
-  <span id="location">The Enchanted Highlands</span><br>
-  <span id="status">Ready for adventure</span>
+ <strong>THE LOST LEGACY</strong><br>
+ <span id="playerInfo">New Wizard</span><br>
+ <span id="houseInfo">Unsorted</span>
 </div>
 
-<div id="crosshair">✦</div>
-<div id="message">Explore the magical world!</div>
-
-<div id="help">
-  WASD - Move<br>
-  SHIFT - Run<br>
-  SPACE - Jump<br>
-  F - Cast spell<br>
-  Xbox: Left stick - Move<br>
-  A - Jump | RT - Spell
+<div id="mission">
+ <strong>CHAPTER 1: A NEW BEGINNING</strong><br>
+ <span id="missionText">Explore the Hogwarts grounds.</span>
 </div>
 
-<script type="module">
-import * as THREE from 'three';
+<div id="controls">
+ W A S D: Move<br>
+ SHIFT: Run<br>
+ SPACE: Jump<br>
+ F: Cast spell<br>
+ Xbox: Left stick to move<br>
+ A: Jump | RT: Spell
+</div>
 
-// SCENE
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x879db8);
-scene.fog = new THREE.Fog(0x879db8, 45, 180);
+<button id="spellButton" onclick="castMagic()">✦</button>
 
-// CAMERA
-const camera = new THREE.PerspectiveCamera(
-  65, window.innerWidth/window.innerHeight, 0.1, 500
-);
+<!-- TITLE -->
+<section class="screen" id="titleScreen">
+ <div class="panel">
+  <div class="subtitle">AN ORIGINAL MAGICAL ADVENTURE</div>
+  <h1>THE WIZARDING WORLD</h1>
+  <h2>THE LOST LEGACY</h2>
+  <p>A forgotten power is awakening. A new wizard must discover the truth hidden beneath an ancient magical school.</p>
+  <p>Explore a magical world. Learn powerful spells. Discover your destiny.</p>
+  <button class="btn" onclick="showScreen('creatorScreen')">BEGIN YOUR ADVENTURE</button>
+  <p><small>Chapter One — A New Beginning</small></p>
+ </div>
+</section>
 
-// RENDERER
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(window.innerWidth,window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
-document.body.appendChild(renderer.domElement);
+<!-- CHARACTER CREATION -->
+<section class="screen" id="creatorScreen" style="display:none">
+ <div class="panel">
+  <h1>Create Your Wizard</h1>
+  <p>Your adventure begins with you.</p>
 
-// LIGHTING
-scene.add(new THREE.HemisphereLight(0xb8d8ff,0x34422a,2));
+  <label>Wizard name</label><br>
+  <input id="wizardName" maxlength="20" placeholder="Enter your name"
+   style="padding:12px;width:85%;margin:12px;background:#171c2b;color:white;border:1px solid #c4a66a">
 
-const sun = new THREE.DirectionalLight(0xffe3b0,3);
-sun.position.set(-40,70,30);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048,2048);
-scene.add(sun);
+  <h2>Choose Your House</h2>
+  <div id="houses">
+   <div class="choice selected" data-house="Gryffindor" onclick="chooseHouse(this)">🦁<br>Gryffindor</div>
+   <div class="choice" data-house="Slytherin" onclick="chooseHouse(this)">🐍<br>Slytherin</div>
+   <div class="choice" data-house="Ravenclaw" onclick="chooseHouse(this)">🦅<br>Ravenclaw</div>
+   <div class="choice" data-house="Hufflepuff" onclick="chooseHouse(this)">🦡<br>Hufflepuff</div>
+  </div>
 
-// MATERIALS
-const grass = new THREE.MeshStandardMaterial({
-  color:0x405c3b, roughness:1
-});
+  <h2>Choose Your Wand</h2>
+  <div id="wands">
+   <div class="choice selected" data-wand="Elderwood" onclick="chooseWand(this)">🌳<br>Elderwood</div>
+   <div class="choice" data-wand="Phoenix" onclick="chooseWand(this)">🔥<br>Phoenix</div>
+   <div class="choice" data-wand="Willow" onclick="chooseWand(this)">🌿<br>Willow</div>
+  </div>
 
-const stone = new THREE.MeshStandardMaterial({
-  color:0x777b85, roughness:0.9
-});
+  <br>
+  <button class="btn" onclick="startStory()">CONFIRM CHARACTER</button>
+ </div>
+</section>
 
-const darkStone = new THREE.MeshStandardMaterial({
-  color:0x343c4c
-});
+<!-- STORY INTRO -->
+<section class="screen" id="storyScreen" style="display:none">
+ <div class="panel">
+  <div class="subtitle">CHAPTER ONE</div>
+  <h1>A New Beginning</h1>
+  <p id="storyText">Your journey is about to begin.</p>
+  <button class="btn" onclick="enterWorld()">ENTER THE MAGICAL WORLD</button>
+ </div>
+</section>
 
-// GROUND
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(400,400),
-  grass
-);
-ground.rotation.x = -Math.PI/2;
-ground.receiveShadow = true;
-scene.add(ground);
+<!-- QUEST COMPLETE -->
+<section class="screen" id="questScreen" style="display:none">
+ <div class="panel">
+  <h1>First Discovery!</h1>
+  <p>You have reached the ancient castle gates. Your adventure is only beginning.</p>
+  <button class="btn" onclick="continueQuest()">CONTINUE EXPLORING</button>
+ </div>
+</section>
 
-// CREATE BUILDING
-function building(x,y,z,w,h,d,material) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(w,h,d),material
-  );
-  mesh.position.set(x,y+h/2,z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
-  return mesh;
+<script>
+let wizard={name:"Wizard",house:"Gryffindor",wand:"Elderwood"};
+let selectedHouse="Gryffindor";
+let selectedWand="Elderwood";
+let firstQuest=false;
+
+function showScreen(id){
+ document.querySelectorAll(".screen").forEach(s=>s.style.display="none");
+ document.getElementById(id).style.display="flex";
 }
 
-// CASTLE
-building(0,0,-65,35,24,18,stone);
-building(0,24,-65,29,3,15,darkStone);
-
-function tower(x,z,height) {
-  const body = new THREE.Mesh(
-    new THREE.CylinderGeometry(4,5,height,12),
-    stone
-  );
-  body.position.set(x,height/2,z);
-  body.castShadow = true;
-  scene.add(body);
-
-  const roof = new THREE.Mesh(
-    new THREE.ConeGeometry(5,9,12),
-    new THREE.MeshStandardMaterial({color:0x34364c})
-  );
-  roof.position.set(x,height+4.5,z);
-  roof.castShadow = true;
-  scene.add(roof);
+function chooseHouse(el){
+ document.querySelectorAll("#houses .choice").forEach(x=>x.classList.remove("selected"));
+ el.classList.add("selected");
+ selectedHouse=el.dataset.house;
 }
 
-tower(-15,-65,35);
-tower(15,-65,42);
-tower(-10,-80,28);
-tower(10,-80,32);
-
-// CASTLE WINDOWS
-for(let x=-13;x<=13;x+=5) {
-  for(let y=5;y<22;y+=8) {
-    const windowMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(1.5,3,0.4),
-      new THREE.MeshBasicMaterial({color:0xffd77a})
-    );
-    windowMesh.position.set(x,y,-55.7);
-    scene.add(windowMesh);
-  }
+function chooseWand(el){
+ document.querySelectorAll("#wands .choice").forEach(x=>x.classList.remove("selected"));
+ el.classList.add("selected");
+ selectedWand=el.dataset.wand;
 }
 
-// MOUNTAINS
-const mountainMaterial = new THREE.MeshStandardMaterial({
-  color:0x52647b, roughness:1
-});
+function startStory(){
+ wizard.name=document.getElementById("wizardName").value.trim()||"Young Wizard";
+ wizard.house=selectedHouse;
+ wizard.wand=selectedWand;
 
-for(let i=0;i<18;i++) {
-  const mountain = new THREE.Mesh(
-    new THREE.ConeGeometry(12+Math.random()*15,
-    25+Math.random()*30,6),
-    mountainMaterial
-  );
-  mountain.position.set(
-    (Math.random()-.5)*250,
-    12,
-    -100-Math.random()*100
-  );
-  mountain.castShadow = true;
-  scene.add(mountain);
+ document.getElementById("storyText").textContent=
+ "Welcome, "+wizard.name+". Your "+wizard.house+
+ " journey begins with a mysterious letter. Your wand, crafted from "+
+ wizard.wand+", has a strange connection to an ancient power. As you approach the castle, a mysterious blue light appears beneath its gates. Something has awakened. Your first task is to explore the castle grounds and discover the source of the light.";
+
+ document.getElementById("playerInfo").textContent=wizard.name;
+ document.getElementById("houseInfo").textContent=wizard.house+" | "+wizard.wand;
+ showScreen("storyScreen");
 }
 
-// TREES
-function tree(x,z) {
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(.5,.8,5,7),
-    new THREE.MeshStandardMaterial({color:0x493323})
-  );
-  trunk.position.set(x,2.5,z);
-  trunk.castShadow = true;
-  scene.add(trunk);
-
-  const leaves = new THREE.Mesh(
-    new THREE.ConeGeometry(3.5,9,8),
-    new THREE.MeshStandardMaterial({color:0x183d2a})
-  );
-  leaves.position.set(x,8,z);
-  leaves.castShadow = true;
-  scene.add(leaves);
-}
-
-for(let i=0;i<100;i++) {
-  const x=(Math.random()-.5)*180;
-  const z=(Math.random()-.5)*180;
-  if(Math.abs(x)<23 && z<-48 && z>-85) continue;
-  tree(x,z);
-}
-
-// PLAYER
-const player = new THREE.Group();
-scene.add(player);
-
-const robe = new THREE.Mesh(
-  new THREE.CylinderGeometry(.55,.85,2,10),
-  new THREE.MeshStandardMaterial({color:0x202b4b})
-);
-robe.position.y=1.5;
-robe.castShadow=true;
-player.add(robe);
-
-const head = new THREE.Mesh(
-  new THREE.SphereGeometry(.48,16,16),
-  new THREE.MeshStandardMaterial({color:0xd8a77d})
-);
-head.position.y=2.85;
-head.castShadow=true;
-player.add(head);
-
-const hat = new THREE.Mesh(
-  new THREE.ConeGeometry(.65,1.3,12),
-  new THREE.MeshStandardMaterial({color:0x171729})
-);
-hat.position.y=3.7;
-player.add(hat);
-
-// WAND
-const wand = new THREE.Mesh(
-  new THREE.CylinderGeometry(.035,.055,1.1,6),
-  new THREE.MeshStandardMaterial({color:0x8b5b32})
-);
-wand.rotation.x=Math.PI/2;
-wand.position.set(.55,2, -.6);
-player.add(wand);
-
-// PLAYER MOVEMENT
-const keys={};
-let velocityY=0;
-let grounded=true;
+let scene,camera,renderer,player,clock;
+let keys={};
+let velocityY=0,grounded=true;
 let spells=[];
-let lastSpell=0;
-let lastMessage=0;
+let started=false;
+let castleGate;
+let gamepadSpell=false;
 
-window.addEventListener('keydown',e=>{
-  keys[e.key.toLowerCase()]=true;
-  if(e.code==="Space") e.preventDefault();
-});
-
-window.addEventListener('keyup',e=>{
-  keys[e.key.toLowerCase()]=false;
-});
-
-function showMessage(text) {
-  document.getElementById('message').textContent=text;
-  lastMessage=performance.now();
+function enterWorld(){
+ showScreen("titleScreen");
+ document.getElementById("titleScreen").style.display="none";
+ document.getElementById("hud").style.display="block";
+ document.getElementById("controls").style.display="block";
+ document.getElementById("mission").style.display="block";
+ document.getElementById("spellButton").style.display="block";
+ document.getElementById("missionText").textContent="Explore the castle grounds and approach the ancient gates.";
+ if(!started){initGame();started=true;}
 }
 
-// SPELL SYSTEM
-function castSpell() {
-  const now=performance.now();
-  if(now-lastSpell<500) return;
-  lastSpell=now;
+function makeMaterial(color,roughness=0.9){
+ return new THREE.MeshStandardMaterial({color,roughness});
+}
 
-  const orb=new THREE.Mesh(
-    new THREE.SphereGeometry(.25,16,16),
-    new THREE.MeshBasicMaterial({
-      color:0x48cfff
-    })
+function addBox(x,y,z,w,h,d,material){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y+h/2,z);
+ m.castShadow=true;m.receiveShadow=true;
+ scene.add(m);return m;
+}
+
+function addTower(x,z,height){
+ const body=new THREE.Mesh(
+  new THREE.CylinderGeometry(3,3.8,height,12),
+  makeMaterial(0x777b83)
+ );
+ body.position.set(x,height/2,z);
+ body.castShadow=true;scene.add(body);
+
+ const roof=new THREE.Mesh(
+  new THREE.ConeGeometry(4.3,7,12),
+  makeMaterial(0x252b42)
+ );
+ roof.position.set(x,height+3.5,z);
+ roof.castShadow=true;scene.add(roof);
+}
+
+function tree(x,z){
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.4,.6,4,7),
+  makeMaterial(0x533722)
+ );
+ trunk.position.set(x,2,z);scene.add(trunk);
+ const leaves=new THREE.Mesh(
+  new THREE.ConeGeometry(3,8,8),
+  makeMaterial(0x183d2a)
+ );
+ leaves.position.set(x,7,z);scene.add(leaves);
+}
+
+function initGame(){
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x8399b7);
+ scene.fog=new THREE.Fog(0x8399b7,60,190);
+
+ camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.2;
+ document.getElementById("game").appendChild(renderer.domElement);
+
+ scene.add(new THREE.HemisphereLight(0xbad8ff,0x34422a,2));
+ const sun=new THREE.DirectionalLight(0xffe1b2,3);
+ sun.position.set(-35,65,30);
+ sun.castShadow=true;
+ sun.shadow.mapSize.set(1024,1024);
+ scene.add(sun);
+
+ const ground=new THREE.Mesh(
+  new THREE.PlaneGeometry(400,400),
+  makeMaterial(0x405c3b)
+ );
+ ground.rotation.x=-Math.PI/2;
+ ground.receiveShadow=true;scene.add(ground);
+
+ // Castle
+ addBox(0,0,-65,34,24,18,makeMaterial(0x85828a));
+ addBox(0,24,-65,28,3,15,makeMaterial(0x555568));
+ addTower(-14,-65,37);
+ addTower(14,-65,43);
+ addTower(-10,-80,29);
+ addTower(10,-80,32);
+
+ // Castle entrance
+ addBox(0,0,-54,7,9,1,makeMaterial(0x343548));
+ const arch=new THREE.Mesh(
+  new THREE.BoxGeometry(4,5,0.5),
+  new THREE.MeshBasicMaterial({color:0x347cc2})
+ );
+ arch.position.set(0,3,-53.3);scene.add(arch);
+
+ // Magical blue light
+ const light=new THREE.PointLight(0x248aff,5,25);
+ light.position.set(0,4,-50);scene.add(light);
+
+ // Trees
+ for(let i=0;i<90;i++){
+  let x=(Math.random()-.5)*180;
+  let z=(Math.random()-.5)*180;
+  if(Math.abs(x)<23 && z<-48 && z>-85)continue;
+  tree(x,z);
+ }
+
+ // Mountains
+ for(let i=0;i<16;i++){
+  const m=new THREE.Mesh(
+   new THREE.ConeGeometry(14+Math.random()*12,30+Math.random()*30,6),
+   makeMaterial(0x52647b)
   );
+  m.position.set((Math.random()-.5)*230,15,-100-Math.random()*100);
+  scene.add(m);
+ }
 
-  const direction=new THREE.Vector3(0,0,-1);
-  direction.applyQuaternion(player.quaternion);
+ // Player
+ player=new THREE.Group();
+ const robeColor=wizard.house==="Slytherin"?0x174c3b:
+ wizard.house==="Ravenclaw"?0x243d70:
+ wizard.house==="Hufflepuff"?0xb28b30:0x752d32;
 
-  orb.position.copy(player.position);
-  orb.position.y+=2;
-  orb.position.add(direction.clone().multiplyScalar(1.5));
+ const robe=new THREE.Mesh(
+  new THREE.CylinderGeometry(.5,.8,2,12),
+  makeMaterial(robeColor)
+ );
+ robe.position.y=1.5;robe.castShadow=true;player.add(robe);
 
-  scene.add(orb);
-  spells.push({mesh:orb,direction:direction,life:0});
+ const head=new THREE.Mesh(
+  new THREE.SphereGeometry(.43,16,16),
+  makeMaterial(0xd5a078)
+ );
+ head.position.y=2.85;player.add(head);
 
-  showMessage("Magical spell released!");
+ const hat=new THREE.Mesh(
+  new THREE.ConeGeometry(.6,1.2,12),
+  makeMaterial(0x171729)
+ );
+ hat.position.y=3.65;player.add(hat);
+
+ const wand=new THREE.Mesh(
+  new THREE.CylinderGeometry(.035,.06,1,7),
+  makeMaterial(0x91613c)
+ );
+ wand.rotation.x=Math.PI/2;
+ wand.position.set(.5,2,-.5);player.add(wand);
+
+ scene.add(player);
+ player.position.set(0,0,8);
+ camera.position.set(0,7,20);
+
+ clock=new THREE.Clock();
+ animate();
 }
 
-// GAMEPAD SUPPORT
-function getGamepad() {
-  const pads=navigator.getGamepads?.() || [];
-  return Array.from(pads).find(p=>p);
+function castMagic(){
+ if(!started||!player)return;
+ const now=performance.now();
+ if(now-(window.lastCast||0)<550)return;
+ window.lastCast=now;
+
+ const orb=new THREE.Mesh(
+  new THREE.SphereGeometry(.3,16,16),
+  new THREE.MeshBasicMaterial({color:0x52caff})
+ );
+ const direction=new THREE.Vector3(0,0,-1);
+ direction.applyQuaternion(player.quaternion);
+ orb.position.copy(player.position);
+ orb.position.y+=2;
+ orb.position.add(direction.clone().multiplyScalar(1.5));
+ scene.add(orb);
+ spells.push({mesh:orb,direction,life:0});
 }
 
-// CAMERA
-const cameraOffset=new THREE.Vector3(0,6,10);
+function animate(){
+ requestAnimationFrame(animate);
+ if(!started)return;
 
-const clock=new THREE.Clock();
+ const dt=Math.min(clock.getDelta(),.05);
+ let forward=0,side=0;
+ const pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p);
 
-function animate() {
-  requestAnimationFrame(animate);
+ if(keys.w)forward++;
+ if(keys.s)forward--;
+ if(keys.a)side--;
+ if(keys.d)side++;
 
-  const delta=Math.min(clock.getDelta(),.05);
-  const gamepad=getGamepad();
-
-  let forward=0;
-  let sideways=0;
-
-  if(keys['w']) forward+=1;
-  if(keys['s']) forward-=1;
-  if(keys['a']) sideways-=1;
-  if(keys['d']) sideways+=1;
-
-  if(gamepad) {
-    sideways+=Math.abs(gamepad.axes[0])>.15?gamepad.axes[0]:0;
-    forward-=Math.abs(gamepad.axes[1])>.15?gamepad.axes[1]:0;
-    if(gamepad.buttons[0]?.pressed && grounded) {
-      velocityY=9;
-      grounded=false;
-    }
-    if(gamepad.buttons[7]?.pressed) castSpell();
+ if(pad){
+  if(Math.abs(pad.axes[0])>.15)side+=pad.axes[0];
+  if(Math.abs(pad.axes[1])>.15)forward-=pad.axes[1];
+  if(pad.buttons[0]?.pressed&&grounded){
+   velocityY=9;grounded=false;
   }
+  if(pad.buttons[7]?.pressed&&!gamepadSpell)castMagic();
+  gamepadSpell=!!pad.buttons[7]?.pressed;
+ }
 
-  const moving=forward!==0 || sideways!==0;
-  const running=keys['shift'] || (gamepad && gamepad.buttons[10]?.pressed);
+ if(keys[" "]&&grounded){velocityY=9;grounded=false;}
+ if(keys.f){castMagic();keys.f=false;}
 
-  const speed=running?13:7;
+ if(forward||side){
+  const dir=new THREE.Vector3(side,0,-forward).normalize();
+  const running=keys.shift||(pad&&pad.buttons[10]?.pressed);
+  player.position.addScaledVector(dir,(running?12:6)*dt);
+  player.rotation.y=Math.atan2(-dir.x,-dir.z);
+ }
 
-  if(moving) {
-    const direction=new THREE.Vector3(sideways,0,-forward);
-    direction.normalize();
+ velocityY-=22*dt;
+ player.position.y+=velocityY*dt;
+ if(player.position.y<0){
+  player.position.y=0;velocityY=0;grounded=true;
+ }
 
-    player.position.addScaledVector(direction,speed*delta);
+ // World boundaries
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-180,180);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-180,180);
 
-    player.rotation.y=Math.atan2(-direction.x,-direction.z);
+ // Follow camera
+ const offset=new THREE.Vector3(0,6,10).applyQuaternion(player.quaternion);
+ const target=player.position.clone().add(offset);
+ camera.position.lerp(target,1-Math.pow(.001,dt));
+ camera.lookAt(player.position.x,player.position.y+2,player.position.z-2);
+
+ // Spell projectiles
+ for(let i=spells.length-1;i>=0;i--){
+  let s=spells[i];
+  s.mesh.position.addScaledVector(s.direction,30*dt);
+  s.life+=dt;
+  if(s.life>3){
+   scene.remove(s.mesh);
+   s.mesh.geometry.dispose();
+   s.mesh.material.dispose();
+   spells.splice(i,1);
   }
+ }
 
-  // JUMP
-  if((keys[' '] || keys['space']) && grounded) {
-    velocityY=9;
-    grounded=false;
-  }
+ // Quest trigger
+ if(!firstQuest&&player.position.distanceTo(new THREE.Vector3(0,0,-45))<9){
+  firstQuest=true;
+  document.getElementById("missionText").textContent="Castle discovered! Your next adventure awaits.";
+  showScreen("questScreen");
+ }
 
-  velocityY-=22*delta;
-  player.position.y+=velocityY*delta;
-
-  if(player.position.y<=0) {
-    player.position.y=0;
-    velocityY=0;
-    grounded=true;
-  }
-
-  // CAST SPELL
-  if(keys['f']) {
-    castSpell();
-    keys['f']=false;
-  }
-
-  // SPELL MOVEMENT
-  for(let i=spells.length-1;i>=0;i--) {
-    const s=spells[i];
-    s.mesh.position.addScaledVector(s.direction,30*delta);
-    s.life+=delta;
-
-    if(s.life>3) {
-      scene.remove(s.mesh);
-      s.mesh.geometry.dispose();
-      s.mesh.material.dispose();
-      spells.splice(i,1);
-    }
-  }
-
-  // FOLLOW CAMERA
-  const offset=cameraOffset.clone()
-    .applyQuaternion(player.quaternion);
-
-  const target=player.position.clone().add(offset);
-
-  camera.position.lerp(target,1-Math.pow(.001,delta));
-  camera.lookAt(
-    player.position.x,
-    player.position.y+2,
-    player.position.z-2
-  );
-
-  if(performance.now()-lastMessage>3500) {
-    document.getElementById('message').textContent=
-      "Explore the magical world!";
-  }
-
-  renderer.render(scene,camera);
+ renderer.render(scene,camera);
 }
 
-// START
-player.position.set(0,0,10);
-camera.position.set(0,7,20);
-showMessage("Welcome, young wizard. Your adventure begins!");
-animate();
+function continueQuest(){
+ showScreen("titleScreen");
+ document.getElementById("titleScreen").style.display="none";
+}
 
-// RESIZE
-window.addEventListener('resize',()=>{
-  camera.aspect=window.innerWidth/window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth,window.innerHeight);
+window.addEventListener("keydown",e=>{
+ keys[e.key.toLowerCase()]=true;
+ if(e.code==="Space")e.preventDefault();
 });
+window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 
+window.addEventListener("resize",()=>{
+ if(!camera||!renderer)return;
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
 </script>
 </body>
 </html>
+
